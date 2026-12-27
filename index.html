@@ -172,6 +172,16 @@ details code, .fine code { font-family: var(--mono); color: var(--ink); overflow
 .btn:hover { background: var(--surface-2); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 2px 0 var(--accent-deep); }
 .btn.primary:hover { filter: brightness(1.08); }
+.nudge { position: fixed; z-index: 4; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: min(390px, calc(100vw - 32px)); padding: 18px; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 14px; background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / .22); animation: rise .35s ease-out; }
+.nudge[hidden] { display: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+.nudge b { display: block; padding-right: 36px; font-size: 1.05rem; }
+.nudge p { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
+.nudge .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font: 1.1rem var(--mono); cursor: pointer; }
+.nudge .x:hover { color: var(--ink); }
+.nudge .btns { flex-wrap: nowrap; gap: 8px; margin-top: 14px; }
+.nudge .btn { flex: 1 1 auto; padding: 11px 10px; font-family: var(--mono); font-size: .82rem; text-align: center; white-space: nowrap; cursor: pointer; }
+@media (max-width: 360px) { .nudge { padding: 14px; } .nudge .btn { padding-inline: 6px; font-size: .76rem; } }
 footer { margin-top: clamp(64px, 9vw, 110px); border-top: 1px solid var(--line); padding-block: 24px 44px; color: var(--muted); font-size: .86rem; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 footer p { margin-right: auto; }
@@ -185,7 +195,7 @@ footer p { margin-right: auto; }
   .cmd { flex-direction: column; }
   .cmd button { width: 100%; min-height: 48px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } h1 .cur, .stamp.hit { animation: none; } .track { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } h1 .cur, .stamp.hit { animation: none; } .track { transition: none; } .nudge { animation: none; } }
 </style>
 </head>
 <body>
@@ -291,6 +301,11 @@ footer p { margin-right: auto; }
 </div></section>
 </main>
 
+<div class="nudge" role="dialog" aria-label="Support diskwise" hidden>
+  <button type="button" class="x" aria-label="Close">✕</button>
+  <b>Enjoying diskwise?</b><p>Free, private, no ads. A coffee keeps it that way.</p>
+  <div class="btns"><button type="button" class="btn">Maybe later</button><a class="btn primary" href="https://buymeacoffee.com/vishnuchi" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a></div>
+</div>
 <footer><div class="wrap"><p>This page has no trackers and no cookies.</p><a href="https://x.com/vishnuchi">@vishnuchi on X</a><a href="https://www.linkedin.com/in/vishnuchilamakuru">LinkedIn</a><a href="https://buymeacoffee.com/vishnuchi">Buy me a coffee</a></div></footer>
 
 <script>
@@ -365,6 +380,25 @@ new IntersectionObserver(([e]) => {
   run();
 }, { threshold: .4 }).observe(reel);
 run();
+
+// Coffee card, same rules as ilovedevtools: 25 s and some scrolling, or 90 s; at most twice ever, a week apart.
+// Remembered in this browser only. Without storage it never shows, so it can't nag.
+{
+  const card = $(".nudge"), film = $("video"), began = Date.now(), N = "diskwise-coffee-shown", L = "diskwise-coffee-last";
+  const allowed = () => { try { return +(localStorage.getItem(N) || 0) < 2 && Date.now() - +(localStorage.getItem(L) || 0) > 7 * 864e5; } catch { return false; } };
+  let deep = 0;
+  addEventListener("scroll", () => { deep = Math.max(deep, scrollY); }, { passive: true });
+  const tick = () => {
+    if (!allowed()) return;
+    const t = Date.now() - began, busy = document.hidden || (film && !film.paused);
+    if (busy || !((t > 25e3 && deep > 1200) || t > 9e4)) return void setTimeout(tick, 5e3);
+    try { localStorage.setItem(N, +(localStorage.getItem(N) || 0) + 1); localStorage.setItem(L, Date.now()); } catch { return; }
+    card.hidden = false;
+  };
+  setTimeout(tick, 5e3);
+  card.onclick = e => { if (e.target.closest("button, a")) card.hidden = true; };
+  addEventListener("keydown", e => { if (e.key === "Escape") card.hidden = true; });
+}
 
 document.querySelectorAll(".copy").forEach(b => b.onclick = async () => {
   const c = b.previousElementSibling;
