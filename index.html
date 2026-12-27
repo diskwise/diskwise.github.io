@@ -153,7 +153,9 @@ details[open] summary::before { content: "-"; }
 details p { color: var(--muted); max-width: 72ch; padding: 0 0 20px 1.6em; }
 details code, .fine code { font-family: var(--mono); color: var(--ink); overflow-wrap: anywhere; }
 
-.cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 28px; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; margin-top: 28px; }
+.ccard > span:first-child { flex: 0 0 22px; text-align: center; }
+.ccard .in { font-weight: 800; color: var(--accent); }
 .ccard { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; min-width: 0; }
 .ccard:hover { border-color: var(--ink); }
 .ccard > span:last-child { min-width: 0; }
@@ -277,6 +279,7 @@ footer p { margin-right: auto; }
     <a class="ccard" href="https://github.com/diskwise/diskwise-releases/issues/new?title=Issue%3A%20&amp;body=Rule%20id%20or%20folder%2C%20what%20diskwise%20said%2C%20and%20what%20you%20expected.%0A%0AThis%20is%20public%3A%20leave%20out%20private%20file%20names." target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🐞</span><span><b>Report an issue →</b><span>Something broke or a label was wrong? Say which rule and what you expected.</span></span></a>
     <a class="ccard" href="https://github.com/diskwise/diskwise-releases/issues/new?title=Rule%20request%3A%20&amp;body=Path%20pattern%2C%20what%20creates%20it%2C%20and%20why%20it%20is%20safe%20to%20remove.%0A%0AThis%20is%20public%3A%20leave%20out%20private%20file%20names." target="_blank" rel="noopener noreferrer"><span aria-hidden="true">💡</span><span><b>Suggest a rule →</b><span>A cache or folder that is safe to clear and not covered yet.</span></span></a>
     <a class="ccard" href="https://x.com/vishnuchi" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span><span><b>Partnership or anything else →</b><span>Say hello to @vishnuchi on X.</span></span></a>
+    <a class="ccard" href="https://www.linkedin.com/in/vishnuchilamakuru" target="_blank" rel="noopener noreferrer"><span class="in" aria-hidden="true">in</span><span><b>Connect on LinkedIn →</b><span>See who builds diskwise, or send a message there.</span></span></a>
   </div>
   <div class="coffee"><div><h3>Like diskwise?</h3><p>It is free and has no ads or tracking. If it saved you some space, a coffee keeps it going.</p></div><a class="btn primary" href="https://buymeacoffee.com/vishnuchi" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a></div>
 </div></section>
@@ -288,7 +291,7 @@ footer p { margin-right: auto; }
 </div></section>
 </main>
 
-<footer><div class="wrap"><p>This page has no trackers and no cookies.</p><a href="https://x.com/vishnuchi">@vishnuchi on X</a><a href="https://buymeacoffee.com/vishnuchi">Buy me a coffee</a></div></footer>
+<footer><div class="wrap"><p>This page has no trackers and no cookies.</p><a href="https://x.com/vishnuchi">@vishnuchi on X</a><a href="https://www.linkedin.com/in/vishnuchilamakuru">LinkedIn</a><a href="https://buymeacoffee.com/vishnuchi">Buy me a coffee</a></div></footer>
 
 <script>
 // Labels, reasons and sizes come from diskwise scanning the demo folder used in the video.
