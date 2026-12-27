@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>diskwise: know what's safe to delete</title>
+<meta name="description" content="A free macOS tool that finds disk space you can get back, says why each item is safe to remove, and moves only what you pick to the Trash.">
+<link rel="canonical" href="https://diskwise.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="diskwise: know what's safe to delete">
+<meta property="og:description" content="Finds disk space you can get back on your Mac, says why each item is safe, and moves only what you pick to the Trash.">
+<meta property="og:url" content="https://diskwise.github.io/">
+<meta property="og:image" content="https://diskwise.github.io/assets/poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fdfcf9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233554f5'/%3E%3Cpath d='M7 9l7 6-7 6M16 23h9' fill='none' stroke='%23fff' stroke-width='3.4'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/jbm.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+// Before first paint: the visitor's saved choice, otherwise their system setting.
+const sysDark = matchMedia("(prefers-color-scheme: dark)");
+const saved = () => { try { return localStorage.getItem("diskwise-theme"); } catch { return null; } };
+const applyTheme = () => document.documentElement.dataset.theme = saved() || (sysDark.matches ? "dark" : "light");
+applyTheme();
+</script>
+<style>
+@font-face { font-family: "JetBrains Mono"; src: url(assets/jbm.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+/* Tokens are the ones in the app's own stylesheet. */
+:root {
+  --bg: #fdfcf9; --surface: #fff; --surface-2: #f4f1ea; --ink: #2a2723; --muted: #6b655c; --line: #e2ddd3;
+  --accent: #3554f5; --accent-deep: #20329a; --hl: #f3df7a;
+  --safe: #2f7a58; --check: #8a5a12; --keep: #5c5a55;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --accent-ink: #fff; --term: #2a2723; --term-ink: #f6f2ea; --term-mark: #f3df7a; --term-edge: #0f0e0c;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #161513; --surface: #1f1e1c; --surface-2: #2a2926; --ink: #e8e4dc; --muted: #a39d92; --line: #383631;
+  --accent: #8fa3ff; --accent-deep: #b3c0ff; --hl: #6b5d1a; --accent-ink: #161513;
+  --safe: #78bd98; --check: #e6c95e; --keep: #b9b4aa;
+  --term: #0c0b0a; --term-edge: #383631;
+  color-scheme: dark;
+}
+.dk, :root[data-theme="dark"] .lt { display: none !important; }
+:root[data-theme="dark"] .dk { display: block !important; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 400 16px/1.6 var(--mono); background: var(--bg) radial-gradient(color-mix(in srgb, var(--line) 60%, transparent) 1px, transparent 1px) 0 0 / 22px 22px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-inline: 20px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-weight: 800; letter-spacing: -.045em; line-height: 1.08; text-wrap: balance; }
+h2 { font-size: clamp(1.7rem, 4.4vw, 2.7rem); }
+h2::before { content: "$ "; color: var(--accent); }
+a { color: var(--accent); text-underline-offset: 3px; }
+mark { color: inherit; background: linear-gradient(transparent 54%, var(--hl) 54% 92%, transparent 92%); padding-inline: .06em; }
+.lede { color: var(--muted); max-width: 62ch; margin-top: 14px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+section { padding-block: clamp(56px, 9vw, 104px) 0; }
+
+.top { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); }
+.top .wrap { display: flex; align-items: center; gap: 6px; min-height: 58px; }
+.brand { margin-right: auto; font-weight: 800; font-size: 1.2rem; letter-spacing: -.05em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.brand::before { content: ">_ "; color: var(--accent); }
+.top nav a { color: var(--muted); text-decoration: none; font-size: .86rem; padding: 8px 12px; border-radius: 99px; }
+.top nav a:hover { background: var(--surface-2); color: var(--ink); }
+
+.nav-coffee { flex: none; display: flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--ink); font-size: .84rem; text-decoration: none; white-space: pre; }
+.nav-coffee:hover { background: var(--surface-2); }
+.theme { flex: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font: 600 1rem/1 var(--mono); cursor: pointer; }
+.theme:hover { background: var(--surface-2); }
+
+.hero { padding-top: clamp(44px, 7vw, 84px); }
+h1 { font-size: clamp(2.5rem, 8.3vw, 5.6rem); line-height: 1; letter-spacing: -.06em; }
+h1 .cur { color: var(--accent); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hero .lede { font-size: 1.08rem; margin-block: 24px 28px; }
+
+.cmd { display: flex; align-items: stretch; max-width: 100%; background: var(--term); color: var(--term-ink); border-radius: 14px; overflow: hidden; box-shadow: 0 4px 0 var(--term-edge); }
+.cmd code { flex: 1; min-width: 0; font: 500 .9rem/1.6 var(--mono); padding: 16px 18px; overflow-wrap: anywhere; }
+.cmd code::before { content: "$ "; color: var(--term-mark); }
+.cmd button { flex: none; width: 104px; border: 0; background: var(--accent); color: var(--accent-ink); font: 700 .92rem var(--mono); cursor: pointer; }
+.cmd button:hover { background: var(--accent-deep); }
+.cmd button:focus-visible { outline: 3px solid var(--term-mark); outline-offset: -5px; }
+.fine { font-size: .86rem; color: var(--muted); margin-top: 16px; }
+
+.desk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; margin-top: 30px; }
+.pile { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--accent); border-radius: 14px; overflow: hidden; }
+.pile li + li { border-top: 1px solid var(--line); }
+.pile button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 16px; min-height: 48px; border: 0; background: none; color: var(--ink); font: 500 .88rem var(--mono); text-align: left; cursor: pointer; }
+.pile button:hover { background: var(--surface-2); }
+.pile button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 4px 0 0 var(--accent); }
+.pile button:focus-visible { outline-offset: -4px; }
+.pile .n { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.pile .g { white-space: nowrap; color: var(--muted); }
+.pile .d { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); }
+.pile .d.SAFE { background: var(--safe); border-color: var(--safe); } .pile .d.CHECK { background: var(--check); border-color: var(--check); } .pile .d.KEEP { background: var(--keep); border-color: var(--keep); }
+.ticket { position: relative; min-height: 340px; padding: 26px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 3px 0 var(--line); display: flex; flex-direction: column; overflow: hidden; }
+.ticket .name { font-size: clamp(1.25rem, 3vw, 1.75rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.2; overflow-wrap: anywhere; }
+.ticket .path { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.ticket .gb { font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; letter-spacing: -.05em; margin-top: 14px; }
+.stamp { align-self: flex-end; margin: 4px 6px 18px; padding: .1em .3em; border: .1em solid; border-radius: .2em; font-size: clamp(2.7rem, 7vw, 4.4rem); font-weight: 800; line-height: 1.1; filter: url(#rough); transform: rotate(var(--r)); color: var(--c); }
+.stamp.hit { animation: hit .34s cubic-bezier(.2, .9, .3, 1); }
+@keyframes hit { 0% { transform: rotate(calc(var(--r) - 9deg)) scale(2.3); opacity: 0; } 55% { transform: rotate(var(--r)) scale(.93); opacity: 1; } }
+.ticket .why { margin-top: auto; border-top: 1px dashed var(--line); padding-top: 14px; font-size: .94rem; min-height: 5.6em; }
+.tally { margin-top: 18px; }
+.tally b { font-size: 1.15rem; }
+
+.film { margin-top: 30px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); box-shadow: 0 4px 0 var(--line); }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 26px 16px; }
+.tabs button { font: 600 .9rem var(--mono); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 10px 18px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.shot { margin: 0; }
+.shot[hidden] { display: none; }
+.shot figcaption { margin-bottom: 14px; max-width: 70ch; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 0 var(--line); }
+
+.never { list-style: none; padding: 0; margin: 30px 0 0; border-top: 2px solid var(--ink); }
+.never li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; align-items: baseline; padding-block: 24px; border-bottom: 1px solid var(--line); }
+.never b { font-size: clamp(1.25rem, 3vw, 1.75rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.2; }
+.never span { color: var(--muted); }
+
+.term { margin-top: 28px; background: var(--term); color: var(--term-ink); border-radius: 14px; padding: 22px 24px; box-shadow: 0 4px 0 var(--term-edge); }
+.term div { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 2px 24px; padding-block: 7px; }
+.term code { font: 600 .92rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.term code::before { content: "$ "; color: var(--term-mark); }
+.term .nb { white-space: nowrap; color: inherit; font-size: inherit; }
+.term div > span { color: #b9b1a4; font-size: .88rem; }
+
+details { border-bottom: 1px solid var(--line); }
+.faq { margin-top: 26px; border-top: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 700; padding-block: 17px; list-style: none; display: flex; gap: 14px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "+"; color: var(--accent); font-weight: 800; }
+details[open] summary::before { content: "-"; }
+details p { color: var(--muted); max-width: 72ch; padding: 0 0 20px 1.6em; }
+details code, .fine code { font-family: var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+
+.cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 28px; }
+.ccard { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; min-width: 0; }
+.ccard:hover { border-color: var(--ink); }
+.ccard > span:last-child { min-width: 0; }
+.ccard b { display: block; font-size: .95rem; }
+.ccard b + span { color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
+.coffee { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 12px; padding: 22px 24px; background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--accent); border-radius: 14px; }
+.coffee > div { flex: 1 1 300px; }
+.coffee h3 { font-size: 1.2rem; letter-spacing: -.03em; }
+.coffee p { color: var(--muted); font-size: .92rem; margin-top: 4px; }
+
+.end .cmd { margin-top: 28px; }
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.btn { font-weight: 700; font-size: .92rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 11px 20px; text-decoration: none; box-shadow: 0 2px 0 var(--line); }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 2px 0 var(--accent-deep); }
+.btn.primary:hover { filter: brightness(1.08); }
+footer { margin-top: clamp(64px, 9vw, 110px); border-top: 1px solid var(--line); padding-block: 24px 44px; color: var(--muted); font-size: .86rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+footer p { margin-right: auto; }
+
+@media (max-width: 940px) { .nav-coffee span { display: none; } }
+@media (max-width: 760px) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .ticket { order: -1; padding: 22px 20px; min-height: 0; }
+  .never li, .term div { grid-template-columns: minmax(0, 1fr); }
+  .top nav .opt { display: none; }
+  .cmd { flex-direction: column; }
+  .cmd button { width: 100%; min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } h1 .cur, .stamp.hit { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top">disk<mark>wise</mark></a>
+  <nav aria-label="Page"><a class="opt" href="#film">Video</a><a class="opt" href="#screens">Screens</a><a class="opt" href="#faq">Questions</a><a class="opt" href="#contact">Contact</a><a href="https://github.com/vishnuchilamakuru/diskwise-releases">GitHub</a></nav>
+  <a class="nav-coffee" href="https://buymeacoffee.com/vishnuchi" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee">☕<span> Buy me a coffee</span></a>
+  <button type="button" class="theme" aria-label="Switch to dark mode">☾</button>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="wrap">
+  <h1>Know what's <mark>safe</mark> to delete.<span class="cur" aria-hidden="true">_</span></h1>
+  <p class="lede">diskwise finds disk space you can get back on your Mac, tells you why each item is safe to remove, and moves only what you pick to the Trash.</p>
+  <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/vishnuchilamakuru/diskwise-releases/HEAD/install.sh | sh</code><button type="button" class="copy">Copy</button></div>
+  <p class="fine">Free for macOS, Apple Silicon and Intel. No sudo. Then run <code>diskwise ui</code>.<span id="downloads" hidden></span></p>
+</div></section>
+
+<section id="try"><div class="wrap">
+  <h2>Would you delete these?</h2>
+  <p class="lede">Pick a file and see how diskwise labels it, and why. This is demo data, not your Mac.</p>
+  <div class="desk">
+    <ul class="pile" id="pile"></ul>
+    <div class="ticket" id="ticket" aria-live="polite">
+      <div class="name"></div><div class="path"></div><div class="gb"></div><div class="stamp"></div><p class="why"></p>
+    </div>
+  </div>
+  <p class="tally" id="tally"></p>
+</div></section>
+
+<section id="film"><div class="wrap">
+  <h2>See it in 48 seconds</h2>
+  <div class="film"><video controls playsinline preload="none" poster="assets/poster.jpg" width="1920" height="1080" src="assets/diskwise.mp4" aria-label="diskwise launch video: scan a folder, review the labels, move items to the Trash. Music only, no speech."></video></div>
+</div></section>
+
+<section id="screens"><div class="wrap">
+  <h2>Look before anything moves</h2>
+  <div class="tabs" role="tablist" aria-label="App screens">
+    <button role="tab" id="t0" aria-controls="s0" aria-selected="true">Report</button>
+    <button role="tab" id="t1" aria-controls="s1" aria-selected="false" tabindex="-1">Treemap</button>
+    <button role="tab" id="t2" aria-controls="s2" aria-selected="false" tabindex="-1">Review</button>
+    <button role="tab" id="t3" aria-controls="s3" aria-selected="false" tabindex="-1">Scan</button>
+  </div>
+  <figure class="shot" role="tabpanel" id="s0" aria-labelledby="t0"><figcaption>Every group says what it is and how it comes back. Safe items start ticked. Check items don't.</figcaption><img class="lt" loading="lazy" src="assets/report.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"><img class="dk" loading="lazy" src="assets/report-dark.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"></figure>
+  <figure class="shot" role="tabpanel" id="s1" aria-labelledby="t1" hidden><figcaption>The same results as a map, so the biggest items stand out.</figcaption><img class="lt" loading="lazy" src="assets/treemap.jpg" width="1470" height="1480" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"><img class="dk" loading="lazy" src="assets/treemap-dark.jpg" width="1470" height="1480" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"></figure>
+  <figure class="shot" role="tabpanel" id="s2" aria-labelledby="t2" hidden><figcaption>Your picks are checked against the disk again, and nothing moves until you confirm.</figcaption><img class="lt" loading="lazy" src="assets/review.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"><img class="dk" loading="lazy" src="assets/review-dark.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"></figure>
+  <figure class="shot" role="tabpanel" id="s3" aria-labelledby="t3" hidden><figcaption>Choose a folder to start. Scanning never changes anything.</figcaption><img class="lt" loading="lazy" src="assets/scan.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"><img class="dk" loading="lazy" src="assets/scan-dark.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"></figure>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What it will never do</h2>
+  <ul class="never">
+    <li><b>Never opens your files.</b><span>It looks at names, sizes and dates only.</span></li>
+    <li><b>Never goes online.</b><span>The screens are served from your own Mac. Nothing about your disk is sent anywhere.</span></li>
+    <li><b>Never empties your Trash.</b><span>Items wait there until you empty it yourself, so you can put them back.</span></li>
+  </ul>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Prefer the terminal?</h2>
+  <div class="term">
+    <div><code>diskwise report ~/Downloads</code><span>show what could go, and why</span></div>
+    <div><code>diskwise clean ~/Downloads <span class="nb">--dry-run</span></code><span>list what would move, change nothing</span></div>
+    <div><code>diskwise clean ~/Downloads</code><span>review, type yes, move to the Trash</span></div>
+    <div><code>diskwise restore</code><span>list what was moved, and put it back</span></div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Questions</h2>
+  <div class="faq">
+    <details><summary>What does it look for?</summary><p>Leftovers from Xcode, Homebrew, npm, pnpm, pip, uv, Gradle, Rust, Playwright and Puppeteer, as well as app caches, old installers and duplicate downloads.</p></details>
+    <details><summary>When do I get the space back?</summary><p>When you empty the Trash. Until then the items still take up space, and you can put them back.</p></details>
+    <details><summary>What does the install command do?</summary><p>It downloads the latest release, verifies its checksum and puts one file in <code>~/.local/bin</code>. If that folder isn't on your PATH, it prints the line to add. You can <a href="https://github.com/vishnuchilamakuru/diskwise-releases/blob/HEAD/install.sh">read the script</a> first.</p></details>
+    <details><summary>macOS blocked my download. What now?</summary><p>diskwise isn't signed with an Apple developer certificate yet, so macOS may block a copy you downloaded in a browser. Go to System Settings &gt; Privacy &amp; Security and choose Open Anyway, or use the install command.</p></details>
+    <details><summary>How do I remove it?</summary><p>Run <code>rm ~/.local/bin/diskwise</code>. The list of items it moved stays in <code>~/Library/Application Support/diskwise</code>, which you can delete too.</p></details>
+    <details><summary>Is it open source?</summary><p>No. It's free for personal and internal business use, but the source is private and you may not redistribute it.</p></details>
+  </div>
+</div></section>
+
+<section id="contact"><div class="wrap">
+  <h2>Contact &amp; feedback</h2>
+  <p class="lede">Found a bug, a wrong label, or a rule that should exist? Tell me. Reports go to GitHub and are public, so leave out private file names.</p>
+  <div class="cgrid">
+    <a class="ccard" href="https://github.com/vishnuchilamakuru/diskwise-releases/issues/new?title=Issue%3A%20&amp;body=Rule%20id%20or%20folder%2C%20what%20diskwise%20said%2C%20and%20what%20you%20expected.%0A%0AThis%20is%20public%3A%20leave%20out%20private%20file%20names." target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🐞</span><span><b>Report an issue →</b><span>Something broke or a label was wrong? Say which rule and what you expected.</span></span></a>
+    <a class="ccard" href="https://github.com/vishnuchilamakuru/diskwise-releases/issues/new?title=Rule%20request%3A%20&amp;body=Path%20pattern%2C%20what%20creates%20it%2C%20and%20why%20it%20is%20safe%20to%20remove.%0A%0AThis%20is%20public%3A%20leave%20out%20private%20file%20names." target="_blank" rel="noopener noreferrer"><span aria-hidden="true">💡</span><span><b>Suggest a rule →</b><span>A cache or folder that is safe to clear and not covered yet.</span></span></a>
+    <a class="ccard" href="https://x.com/vishnuchi" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span><span><b>Partnership or anything else →</b><span>Say hello to @vishnuchi on X.</span></span></a>
+  </div>
+  <div class="coffee"><div><h3>Like diskwise?</h3><p>It is free and has no ads or tracking. If it saved you some space, a coffee keeps it going.</p></div><a class="btn primary" href="https://buymeacoffee.com/vishnuchi" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a></div>
+</div></section>
+
+<section class="end"><div class="wrap">
+  <h2>Get your <mark>space</mark> back</h2>
+  <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/vishnuchilamakuru/diskwise-releases/HEAD/install.sh | sh</code><button type="button" class="copy">Copy</button></div>
+  <div class="btns"><a class="btn" href="https://github.com/vishnuchilamakuru/diskwise-releases/releases/latest">Download by hand</a><a class="btn" href="https://github.com/vishnuchilamakuru/diskwise-releases/issues">Report a problem</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><p>This page has no trackers and no cookies.</p><a href="https://x.com/vishnuchi">@vishnuchi on X</a><a href="https://buymeacoffee.com/vishnuchi">Buy me a coffee</a></div></footer>
+
+<script>
+// Labels, reasons and sizes come from diskwise scanning the demo folder used in the video.
+const FILES = [
+  ["DerivedData", "~/Library/Developer/Xcode", 17.83, "SAFE", "Xcode build output and indexes. Xcode rebuilds it on the next build; the first build is slower."],
+  ["bank-statement-2024.csv", "~/Downloads", .127, "KEEP", "The name looks sensitive, so diskwise will not offer to remove it."],
+  ["caches", "~/.gradle", 8.39, "SAFE", "Gradle dependency and build caches. Downloaded again on the next Gradle build; needs internet."],
+  ["huggingface", "~/.cache", 13.54, "CHECK", "Downloaded AI models. They can be downloaded again, but they are large."],
+  ["keynote-assets (1).zip", "~/Downloads", 2.05, "SAFE", "Duplicate download copy. The original file is still there."],
+  ["target", "~/Projects/payments-api", 3.64, "CHECK", "Rust build output, normally Safe. This project has uncommitted changes, so look first."],
+  ["node_modules", "~/Projects/storefront", 1.68, "SAFE", "Installed JS dependencies. npm install brings them back."],
+  ["mail-archive.mbox", "~/Downloads", 4.51, "CHECK", "Old data export; may be the only copy."],
+];
+const $ = s => document.querySelector(s), size = g => g < 1 ? Math.round(g * 1000) + " MB" : g.toFixed(2) + " GB";
+const seen = new Set(), pile = $("#pile"), T = $("#ticket");
+FILES.forEach(([n, , g], i) => {
+  const li = document.createElement("li"), b = document.createElement("button");
+  b.type = "button"; b.innerHTML = '<i class="d"></i><span class="n"></span><span class="g"></span>';
+  b.querySelector(".n").textContent = n; b.querySelector(".g").textContent = size(g);
+  b.onclick = () => show(i, true); li.append(b); pile.append(li);
+});
+function show(i, hit) {
+  const [n, p, g, l, why] = FILES[i]; seen.add(i);
+  T.querySelector(".name").textContent = n; T.querySelector(".path").textContent = p + "/";
+  T.querySelector(".gb").textContent = size(g); T.querySelector(".why").textContent = why;
+  const s = T.querySelector(".stamp"); s.textContent = l;
+  s.style.setProperty("--c", `var(--${l.toLowerCase()})`); s.style.setProperty("--r", [-7, 5, -5, 6][i % 4] + "deg");
+  s.classList.remove("hit"); if (hit) { void s.offsetWidth; s.classList.add("hit"); }
+  [...pile.querySelectorAll("button")].forEach((b, k) => { b.setAttribute("aria-pressed", k === i); if (seen.has(k)) b.querySelector(".d").className = "d " + FILES[k][3]; });
+  const free = [...seen].filter(k => FILES[k][3] === "SAFE").reduce((a, k) => a + FILES[k][2], 0);
+  $("#tally").innerHTML = `Safe to free so far: <b><mark>${free.toFixed(2)} GB</mark></b> from ${seen.size} of ${FILES.length} files checked.`;
+}
+show(0, false);
+
+const tb = $(".theme"), paint = () => { const d = document.documentElement.dataset.theme === "dark"; tb.textContent = d ? "☀" : "☾"; tb.setAttribute("aria-label", d ? "Switch to light mode" : "Switch to dark mode"); };
+tb.onclick = () => { const n = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = n; try { localStorage.setItem("diskwise-theme", n); } catch { /* not saved, still applied */ } paint(); };
+sysDark.addEventListener("change", () => { applyTheme(); paint(); });
+paint();
+
+const tabs = [...document.querySelectorAll("[role=tab]")];
+const pick = i => tabs.forEach((t, k) => { t.setAttribute("aria-selected", k === i); t.tabIndex = k === i ? 0 : -1; document.getElementById("s" + k).hidden = k !== i; });
+tabs.forEach((t, i) => {
+  t.onclick = () => pick(i);
+  t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const k = (i + d + tabs.length) % tabs.length; pick(k); tabs[k].focus(); } };
+});
+
+document.querySelectorAll(".copy").forEach(b => b.onclick = async () => {
+  const c = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(c.textContent); b.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(c); b.textContent = "Press ⌘C"; }
+  setTimeout(() => b.textContent = "Copy", 1800);
+});
+
+// Download count: GitHub's own public counter, archives only. Hidden while small or if GitHub can't be reached.
+const SHOW_DOWNLOADS_FROM = 100;
+fetch("https://api.github.com/repos/vishnuchilamakuru/diskwise-releases/releases?per_page=100")
+  .then((r) => (r.ok ? r.json() : []))
+  .then((rels) => {
+    const n = rels.flatMap((x) => x.assets).filter((a) => a.name.endsWith(".tar.gz")).reduce((t, a) => t + a.download_count, 0);
+    if (n < SHOW_DOWNLOADS_FROM) return;
+    const el = document.getElementById("downloads");
+    el.textContent = ` Downloaded ${n.toLocaleString("en")} times.`;
+    el.hidden = false;
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
