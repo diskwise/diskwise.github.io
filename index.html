@@ -107,13 +107,30 @@ h1 .cur { color: var(--accent); animation: blink 1.1s steps(1) infinite; }
 .film { margin-top: 30px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); box-shadow: 0 4px 0 var(--line); }
 .film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 26px 16px; }
-.tabs button { font: 600 .9rem var(--mono); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 10px 18px; cursor: pointer; }
-.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.shot { margin: 0; }
-.shot[hidden] { display: none; }
-.shot figcaption { margin-bottom: 14px; max-width: 70ch; }
-.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 0 var(--line); }
+.shead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.play { flex: none; min-height: 44px; padding: 0 16px; font: 600 .84rem var(--mono); border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.play[hidden] { display: none; }
+@media (max-width: 480px) { .play { width: 44px; padding: 0; } .play span { display: none; } }
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-block: 26px 20px; }
+.tabs button { position: relative; display: grid; justify-items: center; gap: 8px; padding: 6px 0; border: 0; background: none; color: var(--muted); font: 600 clamp(.72rem, 3.2vw, .92rem)/1.3 var(--mono); white-space: nowrap; cursor: pointer; }
+.tabs .dot { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 50%; background: var(--surface); font-size: .84rem; transition: background .3s, border-color .3s, color .3s; }
+.tabs button:hover .dot { border-color: var(--accent); }
+.tabs button.past .dot { border-color: var(--accent); color: var(--accent); }
+.tabs [aria-selected="true"] { color: var(--ink); }
+.tabs [aria-selected="true"] .dot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tabs .line { position: absolute; top: 21px; left: 50%; width: 100%; height: 4px; background: var(--line); }
+.tabs button:last-child .line { width: 0; } /* nothing to draw, but its animation still times the last screen */
+.tabs .line i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.tabs .past .line i { transform: none; }
+.auto .tabs [aria-selected="true"] .line i { animation: fill 5s linear forwards paused; }
+.auto.run .tabs [aria-selected="true"] .line i { animation-play-state: running; }
+@keyframes fill { to { transform: none; } }
+.reel { overflow: hidden; touch-action: pan-y; }
+.track { display: flex; transition: transform .6s cubic-bezier(.22, .8, .3, 1); }
+.shot { flex: 0 0 100%; min-width: 0; margin: 0; }
+.shot figcaption { margin-top: 18px; max-width: 70ch; }
+.frame { aspect-ratio: 7 / 5; overflow: hidden; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 0 var(--line); }
+.shot img { display: block; width: 100%; height: auto; }
 
 .never { list-style: none; padding: 0; margin: 30px 0 0; border-top: 2px solid var(--ink); }
 .never li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; align-items: baseline; padding-block: 24px; border-bottom: 1px solid var(--line); }
@@ -163,12 +180,10 @@ footer p { margin-right: auto; }
   .ticket { order: -1; padding: 22px 20px; min-height: 0; }
   .never li, .term div { grid-template-columns: minmax(0, 1fr); }
   .top nav .opt { display: none; }
-  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-  .tabs button { padding: 0; min-height: 44px; font-size: clamp(.68rem, 3.2vw, .9rem); white-space: nowrap; }
   .cmd { flex-direction: column; }
   .cmd button { width: 100%; min-height: 48px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } h1 .cur, .stamp.hit { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } h1 .cur, .stamp.hit { animation: none; } .track { transition: none; } }
 </style>
 </head>
 <body>
@@ -207,19 +222,21 @@ footer p { margin-right: auto; }
 </div></section>
 
 <section id="screens"><div class="wrap">
-  <h2>Look before anything moves</h2>
+  <div class="shead"><h2>Look before anything moves</h2><button type="button" class="play" hidden></button></div>
   <div class="tabs" role="tablist" aria-label="App screens">
-    <button role="tab" id="t0" aria-controls="s0" aria-selected="true">Scan</button>
-    <button role="tab" id="t1" aria-controls="s1" aria-selected="false" tabindex="-1">Report</button>
-    <button role="tab" id="t2" aria-controls="s2" aria-selected="false" tabindex="-1">Treemap</button>
-    <button role="tab" id="t3" aria-controls="s3" aria-selected="false" tabindex="-1">Review</button>
-    <button role="tab" id="t4" aria-controls="s4" aria-selected="false" tabindex="-1">Done</button>
+    <button role="tab" id="t0" aria-controls="s0" aria-selected="true"><i class="line"><i></i></i><span class="dot">1</span><span class="name">Scan</span></button>
+    <button role="tab" id="t1" aria-controls="s1" aria-selected="false" tabindex="-1"><i class="line"><i></i></i><span class="dot">2</span><span class="name">Report</span></button>
+    <button role="tab" id="t2" aria-controls="s2" aria-selected="false" tabindex="-1"><i class="line"><i></i></i><span class="dot">3</span><span class="name">Treemap</span></button>
+    <button role="tab" id="t3" aria-controls="s3" aria-selected="false" tabindex="-1"><i class="line"><i></i></i><span class="dot">4</span><span class="name">Review</span></button>
+    <button role="tab" id="t4" aria-controls="s4" aria-selected="false" tabindex="-1"><i class="line"><i></i></i><span class="dot">5</span><span class="name">Done</span></button>
   </div>
-  <figure class="shot" role="tabpanel" id="s0" aria-labelledby="t0"><figcaption>Choose a folder to start. Scanning never changes anything.</figcaption><img class="lt" loading="lazy" src="assets/scan.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"><img class="dk" loading="lazy" src="assets/scan-dark.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"></figure>
-  <figure class="shot" role="tabpanel" id="s1" aria-labelledby="t1" hidden><figcaption>Every group says what it is and how it comes back. Safe items start ticked. Check items don't.</figcaption><img class="lt" loading="lazy" src="assets/report.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"><img class="dk" loading="lazy" src="assets/report-dark.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"></figure>
-  <figure class="shot" role="tabpanel" id="s2" aria-labelledby="t2" hidden><figcaption>The same results as a map, so the biggest items stand out.</figcaption><img class="lt" loading="lazy" src="assets/treemap.jpg" width="1470" height="1480" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"><img class="dk" loading="lazy" src="assets/treemap-dark.jpg" width="1470" height="1480" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"></figure>
-  <figure class="shot" role="tabpanel" id="s3" aria-labelledby="t3" hidden><figcaption>Your picks are checked against the disk again, and nothing moves until you confirm.</figcaption><img class="lt" loading="lazy" src="assets/review.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"><img class="dk" loading="lazy" src="assets/review-dark.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"></figure>
-  <figure class="shot" role="tabpanel" id="s4" aria-labelledby="t4" hidden><figcaption>Everything waits in the Trash. Put items back, or empty it when you are sure.</figcaption><img class="lt" loading="lazy" src="assets/done.jpg" width="1470" height="860" alt="Done screen: 15 items, 59.37 GB, moved to the Trash, with steps to put them back or empty the Trash"><img class="dk" loading="lazy" src="assets/done-dark.jpg" width="1470" height="860" alt="Done screen: 15 items, 59.37 GB, moved to the Trash, with steps to put them back or empty the Trash"></figure>
+  <div class="reel"><div class="track">
+    <figure class="shot" role="tabpanel" id="s0" aria-labelledby="t0"><div class="frame"><img class="lt" loading="lazy" src="assets/scan.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"><img class="dk" loading="lazy" src="assets/scan-dark.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"></div><figcaption>Choose a folder to start. Scanning never changes anything.</figcaption></figure>
+    <figure class="shot" role="tabpanel" id="s1" aria-labelledby="t1" aria-hidden="true"><div class="frame"><img class="lt" loading="lazy" src="assets/report.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"><img class="dk" loading="lazy" src="assets/report-dark.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"></div><figcaption>Every group says what it is and how it comes back. Safe items start ticked. Check items don't.</figcaption></figure>
+    <figure class="shot" role="tabpanel" id="s2" aria-labelledby="t2" aria-hidden="true"><div class="frame"><img class="lt" loading="lazy" src="assets/treemap.jpg" width="1470" height="1010" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"><img class="dk" loading="lazy" src="assets/treemap-dark.jpg" width="1470" height="1010" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"></div><figcaption>The same results as a map, so the biggest items stand out.</figcaption></figure>
+    <figure class="shot" role="tabpanel" id="s3" aria-labelledby="t3" aria-hidden="true"><div class="frame"><img class="lt" loading="lazy" src="assets/review.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"><img class="dk" loading="lazy" src="assets/review-dark.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"></div><figcaption>Your picks are checked against the disk again, and nothing moves until you confirm.</figcaption></figure>
+    <figure class="shot" role="tabpanel" id="s4" aria-labelledby="t4" aria-hidden="true"><div class="frame"><img class="lt" loading="lazy" src="assets/done.jpg" width="1470" height="860" alt="Done screen: 15 items, 59.37 GB, moved to the Trash, with steps to put them back or empty the Trash"><img class="dk" loading="lazy" src="assets/done-dark.jpg" width="1470" height="860" alt="Done screen: 15 items, 59.37 GB, moved to the Trash, with steps to put them back or empty the Trash"></div><figcaption>Everything waits in the Trash. Put items back, or empty it when you are sure.</figcaption></figure>
+  </div></div>
 </div></section>
 
 <section><div class="wrap">
@@ -311,12 +328,40 @@ tb.onclick = () => { const n = document.documentElement.dataset.theme === "dark"
 sysDark.addEventListener("change", () => { applyTheme(); paint(); });
 paint();
 
-const tabs = [...document.querySelectorAll("[role=tab]")];
-const pick = i => tabs.forEach((t, k) => { t.setAttribute("aria-selected", k === i); t.tabIndex = k === i ? 0 : -1; document.getElementById("s" + k).hidden = k !== i; });
+// Screens: a five-step timeline. The line fills with a CSS animation; when it ends, the next screen slides in.
+const tabs = [...document.querySelectorAll("[role=tab]")], scr = $("#screens"), reel = $(".reel"), play = $(".play");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let cur = 0, auto = !still.matches, inView = false, over = false;
+const run = () => {
+  scr.classList.toggle("auto", auto); scr.classList.toggle("run", auto && inView && !over);
+  play.hidden = still.matches; play.innerHTML = auto ? "❚❚<span> Pause</span>" : "▶<span> Play</span>"; play.setAttribute("aria-label", auto ? "Pause the screens" : "Play the screens");
+};
+const pick = i => {
+  cur = i; $(".track").style.transform = `translateX(${-100 * i}%)`;
+  tabs.forEach((t, k) => { t.setAttribute("aria-selected", k === i); t.classList.toggle("past", k < i); t.tabIndex = k === i ? 0 : -1; $("#s" + k).setAttribute("aria-hidden", k !== i); });
+};
+const go = i => { auto = false; pick(i); run(); }; // someone took over: stop moving on its own
 tabs.forEach((t, i) => {
-  t.onclick = () => pick(i);
-  t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const k = (i + d + tabs.length) % tabs.length; pick(k); tabs[k].focus(); } };
+  t.onclick = () => go(i);
+  t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const k = (i + d + tabs.length) % tabs.length; go(k); tabs[k].focus(); } };
+  t.addEventListener("animationend", () => pick((i + 1) % tabs.length));
 });
+play.onclick = () => { auto = !auto; run(); };
+still.addEventListener("change", () => { if (still.matches) auto = false; run(); });
+reel.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { over = true; run(); } });
+reel.addEventListener("pointerleave", () => { over = false; run(); });
+let tx = 0, ty = 0;
+reel.addEventListener("touchstart", e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+reel.addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(Math.max(0, Math.min(tabs.length - 1, cur + (dx < 0 ? 1 : -1))));
+}, { passive: true });
+new IntersectionObserver(([e]) => {
+  inView = e.isIntersecting;
+  if (inView) scr.querySelectorAll("img").forEach(m => { if (m.offsetWidth) m.loading = "eager"; }); // ready before they slide in
+  run();
+}, { threshold: .4 }).observe(reel);
+run();
 
 document.querySelectorAll(".copy").forEach(b => b.onclick = async () => {
   const c = b.previousElementSibling;
