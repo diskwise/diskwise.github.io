@@ -163,6 +163,8 @@ footer p { margin-right: auto; }
   .ticket { order: -1; padding: 22px 20px; min-height: 0; }
   .never li, .term div { grid-template-columns: minmax(0, 1fr); }
   .top nav .opt { display: none; }
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .tabs button { padding: 0; min-height: 44px; font-size: clamp(.68rem, 3.2vw, .9rem); white-space: nowrap; }
   .cmd { flex-direction: column; }
   .cmd button { width: 100%; min-height: 48px; }
 }
@@ -207,15 +209,17 @@ footer p { margin-right: auto; }
 <section id="screens"><div class="wrap">
   <h2>Look before anything moves</h2>
   <div class="tabs" role="tablist" aria-label="App screens">
-    <button role="tab" id="t0" aria-controls="s0" aria-selected="true">Report</button>
-    <button role="tab" id="t1" aria-controls="s1" aria-selected="false" tabindex="-1">Treemap</button>
-    <button role="tab" id="t2" aria-controls="s2" aria-selected="false" tabindex="-1">Review</button>
-    <button role="tab" id="t3" aria-controls="s3" aria-selected="false" tabindex="-1">Scan</button>
+    <button role="tab" id="t0" aria-controls="s0" aria-selected="true">Scan</button>
+    <button role="tab" id="t1" aria-controls="s1" aria-selected="false" tabindex="-1">Report</button>
+    <button role="tab" id="t2" aria-controls="s2" aria-selected="false" tabindex="-1">Treemap</button>
+    <button role="tab" id="t3" aria-controls="s3" aria-selected="false" tabindex="-1">Review</button>
+    <button role="tab" id="t4" aria-controls="s4" aria-selected="false" tabindex="-1">Done</button>
   </div>
-  <figure class="shot" role="tabpanel" id="s0" aria-labelledby="t0"><figcaption>Every group says what it is and how it comes back. Safe items start ticked. Check items don't.</figcaption><img class="lt" loading="lazy" src="assets/report.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"><img class="dk" loading="lazy" src="assets/report-dark.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"></figure>
-  <figure class="shot" role="tabpanel" id="s1" aria-labelledby="t1" hidden><figcaption>The same results as a map, so the biggest items stand out.</figcaption><img class="lt" loading="lazy" src="assets/treemap.jpg" width="1470" height="1480" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"><img class="dk" loading="lazy" src="assets/treemap-dark.jpg" width="1470" height="1480" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"></figure>
-  <figure class="shot" role="tabpanel" id="s2" aria-labelledby="t2" hidden><figcaption>Your picks are checked against the disk again, and nothing moves until you confirm.</figcaption><img class="lt" loading="lazy" src="assets/review.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"><img class="dk" loading="lazy" src="assets/review-dark.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"></figure>
-  <figure class="shot" role="tabpanel" id="s3" aria-labelledby="t3" hidden><figcaption>Choose a folder to start. Scanning never changes anything.</figcaption><img class="lt" loading="lazy" src="assets/scan.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"><img class="dk" loading="lazy" src="assets/scan-dark.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"></figure>
+  <figure class="shot" role="tabpanel" id="s0" aria-labelledby="t0"><figcaption>Choose a folder to start. Scanning never changes anything.</figcaption><img class="lt" loading="lazy" src="assets/scan.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"><img class="dk" loading="lazy" src="assets/scan-dark.jpg" width="1470" height="880" alt="Scan screen: a disk usage bar and a field for the folder to scan"></figure>
+  <figure class="shot" role="tabpanel" id="s1" aria-labelledby="t1" hidden><figcaption>Every group says what it is and how it comes back. Safe items start ticked. Check items don't.</figcaption><img class="lt" loading="lazy" src="assets/report.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"><img class="dk" loading="lazy" src="assets/report-dark.jpg" width="1470" height="1050" alt="Report screen: up to 59.37 GB can be freed, with a ticked list of safe items such as Xcode derived data and Gradle caches"></figure>
+  <figure class="shot" role="tabpanel" id="s2" aria-labelledby="t2" hidden><figcaption>The same results as a map, so the biggest items stand out.</figcaption><img class="lt" loading="lazy" src="assets/treemap.jpg" width="1470" height="1480" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"><img class="dk" loading="lazy" src="assets/treemap-dark.jpg" width="1470" height="1480" alt="Treemap screen: blocks sized by disk use, green for Safe and hatched yellow for Check"></figure>
+  <figure class="shot" role="tabpanel" id="s3" aria-labelledby="t3" hidden><figcaption>Your picks are checked against the disk again, and nothing moves until you confirm.</figcaption><img class="lt" loading="lazy" src="assets/review.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"><img class="dk" loading="lazy" src="assets/review-dark.jpg" width="1470" height="1050" alt="Review screen: the list of items that will move to the Trash, with sizes"></figure>
+  <figure class="shot" role="tabpanel" id="s4" aria-labelledby="t4" hidden><figcaption>Everything waits in the Trash. Put items back, or empty it when you are sure.</figcaption><img class="lt" loading="lazy" src="assets/done.jpg" width="1470" height="860" alt="Done screen: 15 items, 59.37 GB, moved to the Trash, with steps to put them back or empty the Trash"><img class="dk" loading="lazy" src="assets/done-dark.jpg" width="1470" height="860" alt="Done screen: 15 items, 59.37 GB, moved to the Trash, with steps to put them back or empty the Trash"></figure>
 </div></section>
 
 <section><div class="wrap">
