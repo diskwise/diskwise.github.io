@@ -425,6 +425,20 @@ document.querySelectorAll(".copy").forEach(b => b.onclick = async () => {
   setTimeout(() => b.textContent = "Copy", 1800);
 });
 
+// Analytics events: one capture-phase listener, so it still fires if the page unloads on a link click.
+document.addEventListener("click", e => {
+  if (typeof gtag !== "function") return;
+  const t = e.target.closest("a, button");
+  if (!t) return;
+  const where = t.closest("#downloads, #get, section, header, footer")?.id || "page";
+  if (t.classList.contains("copy")) return gtag("event", "copy_install_command", { location: where });
+  const h = t.href || "";
+  if (h.endsWith("/Diskwise-mac.zip")) gtag("event", "download_mac_app", { location: where });
+  else if (h.includes("/releases")) gtag("event", "view_all_downloads", { location: where });
+  else if (h.includes("/issues")) gtag("event", "report_or_suggest", { location: where });
+  else if (h.includes("buymeacoffee")) gtag("event", "buy_me_a_coffee", { location: where });
+}, true);
+
 // Download count: GitHub's own public counter, archives only. Hidden while small or if GitHub can't be reached.
 const SHOW_DOWNLOADS_FROM = 100;
 fetch("https://api.github.com/repos/diskwise/diskwise-releases/releases?per_page=100")
